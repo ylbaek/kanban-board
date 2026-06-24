@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>프로젝트 칸반보드</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css"
+/>
+<style>
+  :root {
+    /* palette — calm slate base, column accent rails as the signature */
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #fbfbfc;
+    --ink: #1c2230;
+    --ink-soft: #5a6473;
+    --ink-faint: #8b94a3;
+    --line: #e7e9ee;
+    --line-strong: #d6dae2;
+
+    --accent: #4f6bed;
+    --accent-soft: #eef1fd;
+
+    /* column accents */
+    --col-todo: #6b7686;
+    --col-progress: #4f6bed;
+    --col-review: #b06bd6;
+    --col-done: #2bb673;
+
+    /* priority */
+    --p-high-bg: #fdecec;   --p-high-fg: #d23b3b;
+    --p-mid-bg: #fff4e1;    --p-mid-fg: #c47d12;
+    --p-low-bg: #e9f6ee;    --p-low-fg: #2a9d5c;
+
+    --danger: #d23b3b;
+    --danger-soft: #fdecec;
+
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 1px 2px rgba(20, 28, 46, 0.06), 0 1px 1px rgba(20, 28, 46, 0.04);
+    --shadow-md: 0 8px 24px rgba(20, 28, 46, 0.12);
+    --shadow-lg: 0 18px 50px rgba(20, 28, 46, 0.22);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", "Pretendard Variable", -apple-system, BlinkMacSystemFont,
+      system-ui, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ───────────── Top bar ───────────── */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(245, 246, 248, 0.85);
+    backdrop-filter: saturate(160%) blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 16px 24px 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brand-mark {
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), #7c5cf0);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    padding: 7px;
+  }
+  .brand-mark i { background: rgba(255,255,255,0.92); border-radius: 1px; display: block; }
+  .brand-mark i:nth-child(2){ opacity:.65 } .brand-mark i:nth-child(3){ opacity:.4 }
+  .brand h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .brand .sub { font-size: 12.5px; color: var(--ink-faint); margin-top: 1px; }
+
+  /* summary */
+  .summary {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .stat {
+    flex: 1 1 150px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .stat .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .stat .num { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; line-height: 1; }
+  .stat .lbl { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+  .stat.alert .num { color: var(--danger); }
+
+  /* controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search {
+    position: relative;
+    flex: 1 1 240px;
+    min-width: 200px;
+  }
+  .search svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; color: var(--ink-faint); pointer-events: none;
+  }
+  .search input {
+    width: 100%;
+    padding: 10px 12px 10px 36px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  select.filter {
+    padding: 10px 30px 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' stroke='%238b94a3' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 11px center;
+    font-size: 14px;
+    color: var(--ink);
+    appearance: none;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select.filter:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn-clear {
+    padding: 10px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .btn-clear:hover { background: var(--surface-2); color: var(--ink); }
+
+  /* ───────────── Board ───────────── */
+  .board-wrap { max-width: 1500px; margin: 0 auto; padding: 22px 24px 60px; }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  .column {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    min-height: 160px;
+    overflow: hidden;
+    transition: background .15s, box-shadow .15s;
+  }
+  .column.drag-over {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .col-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 14px 14px 12px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .col-head::before {
+    content: "";
+    position: absolute; left: 0; top: 12px; bottom: 12px;
+    width: 4px; border-radius: 0 3px 3px 0;
+    background: var(--rail);
+  }
+  .col-head .ttl { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; padding-left: 6px; }
+  .col-head .en { font-size: 11px; color: var(--ink-faint); font-weight: 500; }
+  .col-head .count {
+    margin-left: auto;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    padding: 0 7px;
+  }
+
+  .cards {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex: 1;
+    min-height: 40px;
+  }
+
+  /* ───────────── Card ───────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 12px 12px 11px;
+    box-shadow: var(--shadow-sm);
+    cursor: grab;
+    position: relative;
+    transition: box-shadow .15s, transform .12s, border-color .15s;
+  }
+  .card:hover { box-shadow: var(--shadow-md); border-color: var(--line-strong); }
+  .card:active { cursor: grabbing; }
+  .card.dragging { opacity: 0.45; transform: scale(0.98); }
+  .card.is-hidden { display: none; }
+
+  .card-top { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 9px; }
+  .card-title {
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    flex: 1;
+    word-break: keep-all;
+  }
+  .card-del {
+    flex: none;
+    width: 24px; height: 24px;
+    border: none;
+    background: transparent;
+    color: var(--ink-faint);
+    border-radius: 6px;
+    display: grid; place-items: center;
+    opacity: 0;
+    transition: opacity .12s, background .12s, color .12s;
+  }
+  .card:hover .card-del { opacity: 1; }
+  .card-del:hover { background: var(--danger-soft); color: var(--danger); }
+  .card-del svg { width: 14px; height: 14px; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: #eef0f4;
+    color: var(--ink-soft);
+    letter-spacing: -0.01em;
+  }
+
+  .card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    letter-spacing: -0.01em;
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge.high { background: var(--p-high-bg); color: var(--p-high-fg); }
+  .badge.mid  { background: var(--p-mid-bg);  color: var(--p-mid-fg); }
+  .badge.low  { background: var(--p-low-bg);  color: var(--p-low-fg); }
+
+  .due {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .due svg { width: 13px; height: 13px; }
+  .due.warn { color: var(--danger); }
+
+  .assignee { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+  .avatar {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #fff;
+    flex: none;
+  }
+  .card-foot {
+    display: flex; align-items: center;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .add-card {
+    margin: 2px 10px 12px;
+    padding: 10px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .add-card:hover { background: var(--surface); color: var(--accent); border-color: var(--accent); }
+
+  .col-empty {
+    text-align: center;
+    color: var(--ink-faint);
+    font-size: 12.5px;
+    padding: 16px 8px;
+  }
+
+  /* ───────────── Modal ───────────── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(22, 27, 40, 0.42);
+    backdrop-filter: blur(2px);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: pop .16s ease-out;
+  }
+  @keyframes pop { from { transform: translateY(8px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .modal-head h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+  .modal-close {
+    width: 30px; height: 30px; border: none; background: transparent;
+    color: var(--ink-faint); border-radius: 7px; display: grid; place-items: center;
+  }
+  .modal-close:hover { background: var(--bg); color: var(--ink); }
+  .modal-close svg { width: 16px; height: 16px; }
+  .modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 15px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12.5px; font-weight: 650; color: var(--ink-soft); }
+  .field input, .field select {
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--ink);
+    outline: none;
+    background: var(--surface);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field-row { display: flex; gap: 12px; }
+  .field-row .field { flex: 1; }
+  .hint { font-size: 11.5px; color: var(--ink-faint); }
+  .modal-foot {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 20px 18px;
+    border-top: 1px solid var(--line);
+  }
+  .btn {
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 650;
+    border: 1px solid transparent;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #3f59d6; }
+  .btn-ghost { background: var(--surface); color: var(--ink-soft); border-color: var(--line-strong); }
+  .btn-ghost:hover { background: var(--bg); color: var(--ink); }
+  .btn-danger-ghost { margin-right: auto; background: transparent; color: var(--danger); border: none; padding-left: 0; font-weight: 650; }
+  .btn-danger-ghost:hover { text-decoration: underline; }
+
+  /* ───────────── Responsive ───────────── */
+  @media (max-width: 1080px) {
+    .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 620px) {
+    .topbar-inner { padding: 14px 16px 12px; }
+    .board-wrap { padding: 16px 16px 50px; }
+    .board { grid-template-columns: 1fr; gap: 14px; }
+    .stat { flex-basis: calc(50% - 5px); }
+    .field-row { flex-direction: column; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div>
+          <h1>프로젝트 칸반보드</h1>
+          <div class="sub">2026 2분기 · 제품팀 작업 현황</div>
+        </div>
+      </div>
+
+      <div class="summary" id="summary">
+        <div class="stat">
+          <span class="dot" style="background:var(--accent)"></span>
+          <div><div class="num" id="stat-total">0</div><div class="lbl">전체 카드</div></div>
+        </div>
+        <div class="stat">
+          <span class="dot" style="background:var(--col-done)"></span>
+          <div><div class="num" id="stat-done">0</div><div class="lbl">완료된 카드</div></div>
+        </div>
+        <div class="stat alert">
+          <span class="dot" style="background:var(--danger)"></span>
+          <div><div class="num" id="stat-today">0</div><div class="lbl">오늘 마감</div></div>
+        </div>
+        <div class="stat">
+          <span class="dot" style="background:var(--col-progress)"></span>
+          <div><div class="num" id="stat-progress">0</div><div class="lbl">진행 중</div></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="search">
+          <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.7"/><path d="M14 14l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input type="text" id="search" placeholder="업무 제목, 태그, 담당자 검색…" autocomplete="off" />
+        </div>
+        <select class="filter" id="filter-assignee"><option value="">담당자 전체</option></select>
+        <select class="filter" id="filter-priority">
+          <option value="">우선순위 전체</option>
+          <option value="high">높음</option>
+          <option value="mid">보통</option>
+          <option value="low">낮음</option>
+        </select>
+        <button class="btn-clear" id="btn-clear">필터 초기화</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="board-wrap">
+    <div class="board" id="board"></div>
+  </main>
+
+  <!-- Modal -->
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title">카드 편집</h2>
+        <button class="modal-close" id="modal-close" aria-label="닫기">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="f-title">업무 제목</label>
+          <input type="text" id="f-title" placeholder="예: 결제 모듈 API 연동" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-assignee">담당자</label>
+            <input type="text" id="f-assignee" placeholder="이름" />
+          </div>
+          <div class="field">
+            <label for="f-priority">우선순위</label>
+            <select id="f-priority">
+              <option value="high">높음</option>
+              <option value="mid">보통</option>
+              <option value="low">낮음</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-due">마감일</label>
+            <input type="date" id="f-due" />
+          </div>
+          <div class="field">
+            <label for="f-status">컬럼</label>
+            <select id="f-status">
+              <option value="todo">할 일</option>
+              <option value="progress">진행 중</option>
+              <option value="review">검토 중</option>
+              <option value="done">완료</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-tags">태그</label>
+          <input type="text" id="f-tags" placeholder="기획, 개발, 디자인 (쉼표로 구분)" />
+          <span class="hint">쉼표(,)로 여러 개를 구분합니다.</span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-danger-ghost" id="modal-delete">카드 삭제</button>
+        <button class="btn btn-ghost" id="modal-cancel">취소</button>
+        <button class="btn btn-primary" id="modal-save">저장</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  const COLUMNS = [
+    { id: "todo",     ko: "할 일",   en: "To Do",      rail: "var(--col-todo)" },
+    { id: "progress", ko: "진행 중", en: "In Progress", rail: "var(--col-progress)" },
+    { id: "review",   ko: "검토 중", en: "In Review",   rail: "var(--col-review)" },
+    { id: "done",     ko: "완료",    en: "Done",        rail: "var(--col-done)" },
+  ];
+  const PRIORITY = {
+    high: { cls: "high", label: "높음" },
+    mid:  { cls: "mid",  label: "보통" },
+    low:  { cls: "low",  label: "낮음" },
+  };
+  const AVATAR_COLORS = ["#4f6bed","#2bb673","#b06bd6","#e08a2b","#d23b3b","#16a3a3","#6b7686","#7c5cf0"];
+  const STORAGE_KEY = "kanban.board.v1";
+
+  /* ── date helpers ───────────────────────────── */
+  const pad = (n) => String(n).padStart(2, "0");
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  function offsetDate(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  function fmtDue(due) {
+    if (!due) return "—";
+    const [, m, d] = due.split("-");
+    return `${Number(m)}월 ${Number(d)}일`;
+  }
+  // overdue or due today => warn
+  function isWarn(due) {
+    if (!due) return false;
+    return due <= todayStr();
+  }
+
+  /* ── sample data ────────────────────────────── */
+  function seed() {
+    return [
+      // 할 일
+      { id: uid(), status: "todo", title: "신규 온보딩 플로우 와이어프레임 설계", assignee: "김서연", priority: "high", due: offsetDate(2), tags: ["기획", "UX"] },
+      { id: uid(), status: "todo", title: "2분기 마케팅 캠페인 컨셉 기획안 작성", assignee: "박지훈", priority: "mid", due: offsetDate(5), tags: ["마케팅"] },
+      { id: uid(), status: "todo", title: "고객 설문 결과 분석 리포트 정리", assignee: "이수민", priority: "low", due: offsetDate(9), tags: ["리서치"] },
+
+      // 진행 중
+      { id: uid(), status: "progress", title: "결제 모듈 API 연동 및 예외 처리", assignee: "정태현", priority: "high", due: todayStr(), tags: ["개발", "백엔드"] },
+      { id: uid(), status: "progress", title: "대시보드 차트 컴포넌트 구현", assignee: "김서연", priority: "mid", due: offsetDate(3), tags: ["개발", "프론트엔드"] },
+      { id: uid(), status: "progress", title: "랜딩 페이지 디자인 시안 2차 작업", assignee: "최예린", priority: "mid", due: offsetDate(1), tags: ["디자인"] },
+
+      // 검토 중
+      { id: uid(), status: "review", title: "회원 가입 폼 접근성 QA 검토", assignee: "이수민", priority: "high", due: offsetDate(-1), tags: ["QA", "개발"] },
+      { id: uid(), status: "review", title: "브랜드 가이드라인 최종 검수", assignee: "최예린", priority: "low", due: offsetDate(4), tags: ["디자인", "브랜드"] },
+
+      // 완료
+      { id: uid(), status: "done", title: "사용자 인터뷰 5건 진행 및 녹취", assignee: "박지훈", priority: "mid", due: offsetDate(-4), tags: ["리서치", "기획"] },
+      { id: uid(), status: "done", title: "로그인 OAuth 소셜 연동 배포", assignee: "정태현", priority: "high", due: offsetDate(-2), tags: ["개발", "백엔드"] },
+    ];
+  }
+
+  function uid() {
+    return "c" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  }
+
+  /* ── state ──────────────────────────────────── */
+  let cards = load();
+  const filters = { search: "", assignee: "", priority: "" };
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (e) { /* ignore */ }
+    return seed();
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cards)); } catch (e) {}
+  }
+
+  /* ── DOM refs ───────────────────────────────── */
+  const board = document.getElementById("board");
+  const overlay = document.getElementById("overlay");
+  const els = {
+    total: document.getElementById("stat-total"),
+    done: document.getElementById("stat-done"),
+    today: document.getElementById("stat-today"),
+    progress: document.getElementById("stat-progress"),
+    search: document.getElementById("search"),
+    fAssignee: document.getElementById("filter-assignee"),
+    fPriority: document.getElementById("filter-priority"),
+    clear: document.getElementById("btn-clear"),
+    // modal fields
+    mTitle: document.getElementById("modal-title"),
+    title: document.getElementById("f-title"),
+    assignee: document.getElementById("f-assignee"),
+    priority: document.getElementById("f-priority"),
+    due: document.getElementById("f-due"),
+    statusSel: document.getElementById("f-status"),
+    tags: document.getElementById("f-tags"),
+    save: document.getElementById("modal-save"),
+    cancel: document.getElementById("modal-cancel"),
+    close: document.getElementById("modal-close"),
+    del: document.getElementById("modal-delete"),
+  };
+
+  let editingId = null; // null => creating new
+
+  /* ── helpers ────────────────────────────────── */
+  function initials(name) {
+    if (!name) return "?";
+    return name.trim().slice(0, name.trim().length > 2 ? 2 : 1);
+  }
+  function avatarColor(name) {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return AVATAR_COLORS[h % AVATAR_COLORS.length];
+  }
+  function matchesFilters(card) {
+    if (filters.assignee && card.assignee !== filters.assignee) return false;
+    if (filters.priority && card.priority !== filters.priority) return false;
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      const hay = (card.title + " " + card.assignee + " " + card.tags.join(" ")).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  /* ── render ─────────────────────────────────── */
+  function render() {
+    board.innerHTML = "";
+
+    COLUMNS.forEach((col) => {
+      const colCards = cards.filter((c) => c.status === col.id);
+      const visible = colCards.filter(matchesFilters);
+
+      const colEl = document.createElement("section");
+      colEl.className = "column";
+      colEl.dataset.col = col.id;
+      colEl.style.setProperty("--rail", col.rail);
+
+      colEl.innerHTML = `
+        <div class="col-head">
+          <span class="ttl">${col.ko}</span>
+          <span class="en">${col.en}</span>
+          <span class="count">${visible.length}</span>
+        </div>
+        <div class="cards" data-drop="${col.id}"></div>
+        <button class="add-card" data-add="${col.id}">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          새 카드 추가
+        </button>
+      `;
+
+      const list = colEl.querySelector(".cards");
+
+      if (visible.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "col-empty";
+        empty.textContent = colCards.length ? "조건에 맞는 카드가 없습니다" : "카드가 없습니다";
+        list.appendChild(empty);
+      } else {
+        visible.forEach((card) => list.appendChild(buildCard(card)));
+      }
+
+      // drop handlers
+      list.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        colEl.classList.add("drag-over");
+      });
+      list.addEventListener("dragleave", (e) => {
+        if (!list.contains(e.relatedTarget)) colEl.classList.remove("drag-over");
+      });
+      list.addEventListener("drop", (e) => {
+        e.preventDefault();
+        colEl.classList.remove("drag-over");
+        const id = e.dataTransfer.getData("text/plain");
+        moveCard(id, col.id);
+      });
+
+      board.appendChild(colEl);
+    });
+
+    updateSummary();
+  }
+
+  function buildCard(card) {
+    const el = document.createElement("article");
+    el.className = "card";
+    el.draggable = true;
+    el.dataset.id = card.id;
+    const p = PRIORITY[card.priority] || PRIORITY.mid;
+    const warn = isWarn(card.due);
+
+    el.innerHTML = `
+      <div class="card-top">
+        <div class="card-title">${esc(card.title)}</div>
+        <button class="card-del" data-del="${card.id}" aria-label="카드 삭제" title="삭제">
+          <svg viewBox="0 0 14 14" fill="none"><path d="M2.5 4h9M5.5 4V2.8h3V4M3.5 4l.6 7.5h5.8L11.5 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      ${card.tags.length ? `<div class="tags">${card.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+      <div class="card-meta">
+        <span class="badge ${p.cls}">${p.label}</span>
+        <span class="due ${warn ? "warn" : ""}">
+          <svg viewBox="0 0 14 14" fill="none"><rect x="1.5" y="2.5" width="11" height="10" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M1.5 5.5h11M4.5 1v2M9.5 1v2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          ${fmtDue(card.due)}
+        </span>
+      </div>
+      <div class="card-foot">
+        <span class="assignee">
+          <span class="avatar" style="background:${avatarColor(card.assignee)}">${esc(initials(card.assignee))}</span>
+          ${esc(card.assignee || "미지정")}
+        </span>
+      </div>
+    `;
+
+    // delete
+    el.querySelector("[data-del]").addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (confirm(`'${card.title}' 카드를 삭제할까요?`)) {
+        cards = cards.filter((c) => c.id !== card.id);
+        save(); render(); refreshAssigneeFilter();
+      }
+    });
+
+    // open editor
+    el.addEventListener("click", () => openModal(card.id));
+
+    // drag
+    el.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain", card.id);
+      e.dataTransfer.effectAllowed = "move";
+      el.classList.add("dragging");
+    });
+    el.addEventListener("dragend", () => el.classList.remove("dragging"));
+
+    return el;
+  }
+
+  function moveCard(id, status) {
+    const card = cards.find((c) => c.id === id);
+    if (card && card.status !== status) {
+      card.status = status;
+      save(); render();
+    }
+  }
+
+  /* ── summary ────────────────────────────────── */
+  function updateSummary() {
+    const t = todayStr();
+    els.total.textContent = cards.length;
+    els.done.textContent = cards.filter((c) => c.status === "done").length;
+    els.progress.textContent = cards.filter((c) => c.status === "progress").length;
+    els.today.textContent = cards.filter((c) => c.due === t && c.status !== "done").length;
+  }
+
+  /* ── assignee filter options ────────────────── */
+  function refreshAssigneeFilter() {
+    const cur = els.fAssignee.value;
+    const names = [...new Set(cards.map((c) => c.assignee).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    els.fAssignee.innerHTML = '<option value="">담당자 전체</option>' +
+      names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+    if (names.includes(cur)) els.fAssignee.value = cur;
+    else { els.fAssignee.value = ""; filters.assignee = ""; }
+  }
+
+  /* ── modal ──────────────────────────────────── */
+  function openModal(id, presetStatus) {
+    editingId = id || null;
+    if (id) {
+      const c = cards.find((x) => x.id === id);
+      els.mTitle.textContent = "카드 편집";
+      els.title.value = c.title;
+      els.assignee.value = c.assignee;
+      els.priority.value = c.priority;
+      els.due.value = c.due || "";
+      els.statusSel.value = c.status;
+      els.tags.value = c.tags.join(", ");
+      els.del.style.display = "";
+    } else {
+      els.mTitle.textContent = "새 카드 추가";
+      els.title.value = "";
+      els.assignee.value = "";
+      els.priority.value = "mid";
+      els.due.value = offsetDate(3);
+      els.statusSel.value = presetStatus || "todo";
+      els.tags.value = "";
+      els.del.style.display = "none";
+    }
+    overlay.classList.add("open");
+    setTimeout(() => els.title.focus(), 30);
+  }
+
+  function closeModal() {
+    overlay.classList.remove("open");
+    editingId = null;
+  }
+
+  function saveModal() {
+    const title = els.title.value.trim();
+    if (!title) { els.title.focus(); els.title.style.borderColor = "var(--danger)"; return; }
+    const data = {
+      title,
+      assignee: els.assignee.value.trim() || "미지정",
+      priority: els.priority.value,
+      due: els.due.value || "",
+      status: els.statusSel.value,
+      tags: els.tags.value.split(",").map((t) => t.trim()).filter(Boolean),
+    };
+    if (editingId) {
+      const c = cards.find((x) => x.id === editingId);
+      Object.assign(c, data);
+    } else {
+      cards.push({ id: uid(), ...data });
+    }
+    save(); closeModal(); render(); refreshAssigneeFilter();
+  }
+
+  /* ── events ─────────────────────────────────── */
+  board.addEventListener("click", (e) => {
+    const add = e.target.closest("[data-add]");
+    if (add) openModal(null, add.dataset.add);
+  });
+
+  els.save.addEventListener("click", saveModal);
+  els.cancel.addEventListener("click", closeModal);
+  els.close.addEventListener("click", closeModal);
+  els.del.addEventListener("click", () => {
+    if (editingId && confirm("이 카드를 삭제할까요?")) {
+      cards = cards.filter((c) => c.id !== editingId);
+      save(); closeModal(); render(); refreshAssigneeFilter();
+    }
+  });
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
+  els.title.addEventListener("input", () => { els.title.style.borderColor = ""; });
+  els.title.addEventListener("keydown", (e) => { if (e.key === "Enter") saveModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && overlay.classList.contains("open")) closeModal(); });
+
+  els.search.addEventListener("input", (e) => { filters.search = e.target.value.trim(); render(); });
+  els.fAssignee.addEventListener("change", (e) => { filters.assignee = e.target.value; render(); });
+  els.fPriority.addEventListener("change", (e) => { filters.priority = e.target.value; render(); });
+  els.clear.addEventListener("click", () => {
+    filters.search = ""; filters.assignee = ""; filters.priority = "";
+    els.search.value = ""; els.fAssignee.value = ""; els.fPriority.value = "";
+    render();
+  });
+
+  /* ── init ───────────────────────────────────── */
+  refreshAssigneeFilter();
+  render();
+})();
+</script>
+</body>
+</html>
